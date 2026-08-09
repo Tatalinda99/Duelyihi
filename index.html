@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>⚡ Duel LP</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;min-height:100%;background:#070911;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{touch-action:manipulation}
+.app{min-height:100dvh;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);background:radial-gradient(circle at 50% 35%,#202943 0,#0b0e18 55%,#05060b 100%)}
+.top{height:64px;display:flex;align-items:center;justify-content:space-between}
+.title{font-size:21px;font-weight:900}.status{font-size:12px;color:#aeb7ce}
+.icon{width:44px;height:44px;border:0;border-radius:50%;background:#20283c;color:#fff;font-size:21px;font-weight:800}
+.duel{display:grid;grid-template-columns:1fr;gap:10px}
+.player{border-radius:22px;padding:13px;border:2px solid #293149;display:flex;flex-direction:column;justify-content:space-between;min-height:330px}
+.p1{border-color:#3285ff;background:linear-gradient(145deg,#121b31,#0e1220)}
+.p2{border-color:#ff4662;background:linear-gradient(145deg,#31151e,#0e1220)}
+.name{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:900}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;margin-right:7px}.blue{background:#1682ff}.red{background:#ff334f}
+.lp{text-align:center;font-size:clamp(64px,18vw,92px);font-weight:950;line-height:1;margin:18px 0}
+.damage{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+button{font:inherit;font-weight:850;border:0;color:#fff;cursor:pointer}
+.dmg{height:52px;border-radius:14px;background:#7d2035;font-size:17px}.heal{background:#176342}
+.custom{display:flex;gap:7px;margin-top:7px}
+input{width:100%;height:48px;border-radius:14px;border:1px solid #39425b;background:#070a12;color:#fff;text-align:center;font-size:18px;outline:none}
+.apply{width:104px;border-radius:14px;background:#283149}
+.footer{display:flex;gap:7px;padding:10px 0 8px}
+.reset{flex:1;height:46px;border-radius:14px;background:#ffd166;color:#171717}.undo{width:96px;border-radius:14px;background:#252e45}
+.overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:5;padding:25px}
+.modal{width:min(360px,90vw);background:#151a2a;border:2px solid #ffd166;border-radius:24px;padding:28px;text-align:center}
+.modal h1{font-size:40px;margin:0 0 8px}.modal p{color:#bac2d6}.modal button{width:100%;height:52px;border-radius:14px;background:#ffd166;color:#111;font-size:18px}
+@media(min-width:700px){.app{max-width:900px;margin:auto}.duel{grid-template-columns:1fr 1fr}.player{min-height:500px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+  <div><div class="title">⚡ DUEL LP</div><div class="status">Contador de Pontos de Vida</div></div>
+  <button class="icon" onclick="resetDuel()">↻</button>
+</header>
+
+<main class="duel">
+<section class="player p1" id="p1">
+  <div class="name"><span><i class="dot blue"></i>JOGADOR 1</span><span>🔵</span></div>
+  <div class="lp" id="lp1">8000</div>
+  <div>
+    <div class="damage">
+      <button class="dmg" onclick="change(1,-500)">−500</button>
+      <button class="dmg" onclick="change(1,-1000)">−1000</button>
+      <button class="dmg" onclick="change(1,-2000)">−2000</button>
+    </div>
+    <div class="custom">
+      <input id="i1" inputmode="numeric" pattern="[0-9]*" placeholder="Dano / cura">
+      <button class="apply" onclick="applyCustom(1)">Aplicar</button>
+    </div>
+  </div>
+</section>
+
+<section class="player p2" id="p2">
+  <div class="name"><span><i class="dot red"></i>JOGADOR 2</span><span>🔴</span></div>
+  <div class="lp" id="lp2">8000</div>
+  <div>
+    <div class="damage">
+      <button class="dmg" onclick="change(2,-500)">−500</button>
+      <button class="dmg" onclick="change(2,-1000)">−1000</button>
+      <button class="dmg" onclick="change(2,-2000)">−2000</button>
+    </div>
+    <div class="custom">
+      <input id="i2" inputmode="numeric" pattern="[0-9]*" placeholder="Dano / cura">
+      <button class="apply" onclick="applyCustom(2)">Aplicar</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+<button class="reset" onclick="resetDuel()">🔄 NOVO DUELO — 8000 LP</button>
+<button class="undo" onclick="undo()">↩️</button>
+</footer>
+</div>
+
+<div class="overlay" id="overlay">
+<div class="modal">
+<h1 id="result">🏆</h1>
+<p id="resultText"></p>
+<button onclick="resetDuel()">Novo duelo</button>
+</div>
+</div>
+
+<script>
+let lp=[8000,8000],stack=[];
+function fmt(n){return n.toLocaleString('pt-BR')}
+function render(){lp1.textContent=fmt(lp[0]);lp2.textContent=fmt(lp[1])}
+function beep(){try{const C=AudioContext||webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=220;g.gain.value=.06;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12)}catch(e){}}
+function change(player,amount){
+ const i=player-1;if(lp[i]<=0)return;stack.push([...lp]);lp[i]=Math.max(0,lp[i]+amount);
+ const el=document.getElementById('p'+player);el.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:220});
+ if(amount<0)beep();render();if(lp[i]===0)win(player===1?2:1)
+}
+function applyCustom(player){const input=document.getElementById('i'+player),n=parseInt(input.value,10);if(!n||n<1)return;change(player,-n);input.value=''}
+function undo(){if(!stack.length)return;lp=stack.pop();overlay.style.display='none';render()}
+function win(w){result.textContent='🏆 JOGADOR '+w;resultText.textContent='VITÓRIA! O adversário ficou com 0 LP.';overlay.style.display='flex'}
+function resetDuel(){lp=[8000,8000];stack=[];overlay.style.display='none';i1.value='';i2.value='';render()}
+render();
+</script>
+</body>
+</html>
